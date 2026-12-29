@@ -3,6 +3,8 @@
 """
 
 import collections
+import csv
+import io
 import itertools
 from textwrap import dedent
 
@@ -201,6 +203,13 @@ class Test_CsvTableWriter_from_csv:
 
 
 class Test_CsvTableWriter_write_table:
+    def test_quoted_fields_round_trip(self):
+        headers = ['a"b', 'name "alias"', "path"]
+        rows = [['x"y', "O'Brien", r"C:\data"], ['say "hello"', "a,b", '"']]
+        writer = table_writer_class(headers=headers, value_matrix=rows)
+
+        assert list(csv.reader(io.StringIO(writer.dumps()), strict=True)) == [headers, *rows]
+
     @pytest.mark.parametrize(
         ["col_delim", "header", "value", "expected"],
         [
