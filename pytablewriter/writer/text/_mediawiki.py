@@ -88,13 +88,34 @@ class MediaWikiTableWriter(TextTableWriter):
     def _apply_style_to_header_item(
         self, col_dp: ColumnDataProperty, value_dp: DataProperty, style: Style
     ) -> str:
-        value: Final = self._styler.apply(col_dp.dp_to_str(value_dp), style=style)
+        value: Final = self.__escape_vertical_bar_char(
+            self._styler.apply(col_dp.dp_to_str(value_dp), style=style)
+        )
         str_format = "! {{:{:s}{:s}}}".format(
             get_align_char(Align.CENTER), str(self._get_padding_len(col_dp, value_dp))
         )
         return str_format.format(value)
 
+    _LINK_PATTERN = re.compile(r"\[\[[^\[\]]*\]\]")
+
+    @classmethod
+    def __escape_vertical_bar_char(cls, value: str) -> str:
+        # a literal '|' is the MediaWiki cell separator: write it as a
+        # numeric character reference so that it renders as the character.
+        # The bar in a piped link ([[Page|label]]) is part of the link
+        # syntax, so leave links untouched.
+        chunks = cls._LINK_PATTERN.split(value)
+        links = cls._LINK_PATTERN.findall(value)
+        parts: list[str] = []
+        for i, chunk in enumerate(chunks):
+            parts.append(chunk.replace("|", "&#124;"))
+            if i < len(links):
+                parts.append(links[i])
+        return "".join(parts)
+
     def __modify_table_element(self, value: str, value_dp: DataProperty) -> str:
+        value = self.__escape_vertical_bar_char(value)
+
         if value_dp.align is Align.LEFT:
             forma_stirng = "| {1:s}"
         else:
