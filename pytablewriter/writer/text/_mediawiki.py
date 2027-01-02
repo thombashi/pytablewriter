@@ -96,11 +96,22 @@ class MediaWikiTableWriter(TextTableWriter):
         )
         return str_format.format(value)
 
-    @staticmethod
-    def __escape_vertical_bar_char(value: str) -> str:
+    _LINK_PATTERN = re.compile(r"\[\[[^\[\]]*\]\]")
+
+    @classmethod
+    def __escape_vertical_bar_char(cls, value: str) -> str:
         # a literal '|' is the MediaWiki cell separator: write it as a
-        # numeric character reference so that it renders as the character
-        return value.replace("|", "&#124;")
+        # numeric character reference so that it renders as the character.
+        # The bar in a piped link ([[Page|label]]) is part of the link
+        # syntax, so leave links untouched.
+        chunks = cls._LINK_PATTERN.split(value)
+        links = cls._LINK_PATTERN.findall(value)
+        parts: list[str] = []
+        for i, chunk in enumerate(chunks):
+            parts.append(chunk.replace("|", "&#124;"))
+            if i < len(links):
+                parts.append(links[i])
+        return "".join(parts)
 
     def __modify_table_element(self, value: str, value_dp: DataProperty) -> str:
         value = self.__escape_vertical_bar_char(value)
